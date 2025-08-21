@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Workflow Builder - JSON Data Processor SDK</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 40px);
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 300;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary { background: #3498db; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-section {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .sidebar-section h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .operator-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .operator-card {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: grab;
+            transition: all 0.2s;
+            text-align: center;
+            font-size: 12px;
+        }
+        
+        .operator-card:hover {
+            border-color: #3498db;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.2);
+        }
+        
+        .operator-card:active {
+            cursor: grabbing;
+        }
+        
+        .operator-icon {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+        
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .toolbar {
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .zoom-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #dee2e6;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            background: 
+                radial-gradient(circle, #e9ecef 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .workflow-canvas {
+            position: relative;
+            min-width: 100%;
+            min-height: 100%;
+            transform-origin: 0 0;
+        }
+        
+        .workflow-node {
+            position: absolute;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            min-width: 180px;
+            cursor: move;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        
+        .workflow-node:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+        
+        .workflow-node.selected {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .workflow-node.error {
+            border-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2);
+        }
+        
+        .node-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .node-icon {
+            font-size: 16px;
+        }
+        
+        .node-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .node-body {
+            padding: 16px;
+        }
+        
+        .node-description {
+            color: #6c757d;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .node-ports {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .port-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .port {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .port.input {
+            background: #27ae60;
+        }
+        
+        .port.output {
+            background: #e67e22;
+        }
+        
+        .port:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 8px rgba(0,0,0,0.3);
+        }
+        
+        .connection {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .connection-line {
+            stroke: #3498db;
+            stroke-width: 2;
+            fill: none;
+            marker-end: url(#arrowhead);
+        }
+        
+        .properties-panel {
+            width: 320px;
+            background: #f8f9fa;
+            border-left: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            max-height: 100%;
+        }
+        
+        .properties-header {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            background: white;
+        }
+        
+        .properties-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        
+        .form-help {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+        
+        .data-preview {
+            background: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        
+        .data-preview-header {
+            background: #34495e;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .data-preview-content {
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .data-preview pre {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+        
+        .status-bar {
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            font-size: 12px;
+            color: #6c757d;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+        
+        .sample-data-tabs {
+            display: flex;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .tab {
+            padding: 10px 16px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+            color: #6c757d;
+        }
+        
+        .tab.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .sample-data-textarea {
+            width: 100%;
+            height: 200px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            padding: 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>🔧 Advanced Workflow Builder</h1>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="showSampleData()">
+                    📊 Sample Data
+                </button>
+                <button class="btn btn-primary" onclick="saveWorkflow()">
+                    💾 Save
+                </button>
+                <button class="btn btn-warning" onclick="loadWorkflow()">
+                    📁 Load
+                </button>
+                <button class="btn btn-success" onclick="executeWorkflow()">
+                    ▶️ Execute
+                </button>
+                <button class="btn btn-danger" onclick="clearWorkflow()">
+                    🗑️ Clear
+                </button>
+            </div>
+        </div>
+        
+        <div class="main-layout">
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Data Sources</h3>
+                    <div class="operator-grid">
+                        <div class="operator-card" draggable="true" data-operator="input">
+                            <div class="operator-icon">📥</div>
+                            <div>Input</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="csv">
+                            <div class="operator-icon">📄</div>
+                            <div>CSV</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Filters & Transforms</h3>
+                    <div class="operator-grid">
+                        <div class="operator-card" draggable="true" data-operator="filter">
+                            <div class="operator-icon">🔍</div>
+                            <div>Filter</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="sort">
+                            <div class="operator-icon">📊</div>
+                            <div>Sort</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="slice">
+                            <div class="operator-icon">✂️</div>
+                            <div>Slice</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="renameColumns">
+                            <div class="operator-icon">🏷️</div>
+                            <div>Rename</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Aggregation</h3>
+                    <div class="operator-grid">
+                        <div class="operator-card" draggable="true" data-operator="group">
+                            <div class="operator-icon">📈</div>
+                            <div>Group</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="pivot">
+                            <div class="operator-icon">🔄</div>
+                            <div>Pivot</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Joins & Merges</h3>
+                    <div class="operator-grid">
+                        <div class="operator-card" draggable="true" data-operator="merge">
+                            <div class="operator-icon">🔗</div>
+                            <div>Merge</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="union">
+                            <div class="operator-icon">⚡</div>
+                            <div>Union</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Advanced</h3>
+                    <div class="operator-grid">
+                        <div class="operator-card" draggable="true" data-operator="javascript">
+                            <div class="operator-icon">💻</div>
+                            <div>JavaScript</div>
+                        </div>
+                        <div class="operator-card" draggable="true" data-operator="sql">
+                            <div class="operator-icon">🗃️</div>
+                            <div>SQL</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="workspace">
+                <div class="toolbar">
+                    <div class="workflow-info">
+                        <span id="nodeCount">0 nodes</span> • 
+                        <span id="connectionCount">0 connections</span>
+                    </div>
+                    <div class="zoom-controls">
+                        <button class="zoom-btn" onclick="zoomOut()">−</button>
+                        <span id="zoomLevel">100%</span>
+                        <button class="zoom-btn" onclick="zoomIn()">+</button>
+                        <button class="btn btn-secondary" onclick="fitToScreen()">Fit</button>
+                    </div>
+                </div>
+                
+                <div class="canvas-container" id="canvasContainer">
+                    <div class="workflow-canvas" id="workflowCanvas">
+                        <svg id="connectionsSvg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+                            <defs>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+                                        refX="9" refY="3.5" orient="auto">
+                                    <polygon points="0 0, 10 3.5, 0 7" fill="#3498db" />
+                                </marker>
+                            </defs>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="properties-panel">
+                <div class="properties-header">
+                    <h3 id="propertiesTitle">Select a node to configure</h3>
+                </div>
+                <div class="properties-content" id="propertiesContent">
+                    <p style="color: #6c757d; text-align: center; margin-top: 40px;">
+                        Click on a workflow node to view and edit its properties.
+                    </p>
+                </div>
+                
+                <div class="data-preview" id="dataPreview" style="display: none;">
+                    <div class="data-preview-header">
+                        Data Preview
+                    </div>
+                    <div class="data-preview-content">
+                        <pre id="previewContent"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar">
+            <div>Ready</div>
+            <div id="statusMessage"></div>
+        </div>
+    </div>
+    
+    <!-- Sample Data Modal -->
+    <div class="modal" id="sampleDataModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Sample Data</h3>
+            </div>
+            
+            <div class="sample-data-tabs">
+                <div class="tab active" onclick="switchTab('sales')">Sales Data</div>
+                <div class="tab" onclick="switchTab('customers')">Customers</div>
+                <div class="tab" onclick="switchTab('products')">Products</div>
+                <div class="tab" onclick="switchTab('custom')">Custom</div>
+            </div>
+            
+            <div class="tab-content active" id="sales-tab">
+                <textarea class="sample-data-textarea" id="salesData" readonly>{
+  "columns": ["id", "date", "product", "category", "amount", "region"],
+  "rows": [
+    {"id": 1, "date": "2024-01-15", "product": "Laptop", "category": "Electronics", "amount": 1299, "region": "North"},
+    {"id": 2, "date": "2024-01-16", "product": "Mouse", "category": "Electronics", "amount": 29, "region": "South"},
+    {"id": 3, "date": "2024-01-17", "product": "Chair", "category": "Furniture", "amount": 199, "region": "East"},
+    {"id": 4, "date": "2024-01-18", "product": "Desk", "category": "Furniture", "amount": 399, "region": "West"}
+  ]
+}</textarea>
+            </div>
+            
+            <div class="tab-content" id="customers-tab">
+                <textarea class="sample-data-textarea" id="customersData" readonly>{
+  "columns": ["id", "name", "email", "age", "city"],
+  "rows": [
+    {"id": 1, "name": "John Doe", "email": "john@example.com", "age": 32, "city": "New York"},
+    {"id": 2, "name": "Jane Smith", "email": "jane@example.com", "age": 28, "city": "Los Angeles"},
+    {"id": 3, "name": "Bob Johnson", "email": "bob@example.com", "age": 45, "city": "Chicago"}
+  ]
+}</textarea>
+            </div>
+            
+            <div class="tab-content" id="products-tab">
+                <textarea class="sample-data-textarea" id="productsData" readonly>{
+  "columns": ["id", "name", "price", "category", "stock"],
+  "rows": [
+    {"id": 1, "name": "Laptop Pro", "price": 1299, "category": "Electronics", "stock": 50},
+    {"id": 2, "name": "Wireless Mouse", "price": 29, "category": "Electronics", "stock": 200},
+    {"id": 3, "name": "Office Chair", "price": 199, "category": "Furniture", "stock": 75}
+  ]
+}</textarea>
+            </div>
+            
+            <div class="tab-content" id="custom-tab">
+                <textarea class="sample-data-textarea" id="customData" placeholder="Paste your custom JSON data here...">{
+  "columns": ["column1", "column2"],
+  "rows": [
+    {"column1": "value1", "column2": "value2"}
+  ]
+}</textarea>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="useSampleData()">Use This Data</button>
+                <button class="btn btn-secondary" onclick="closeSampleData()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        let workflow = { nodes: [], edges: [] };
+        let nodeCounter = 0;
+        let selectedNode = null;
+        let draggedOperator = null;
+        let zoomLevel = 1;
+        let currentSampleTab = 'sales';
+        let sampleData = null;
+        
+        // Operator metadata
+        const operatorMetadata = {
+            input: {
+                name: 'Input Data',
+                icon: '📥',
+                description: 'Data source for the workflow',
+                color: '#27ae60',
+                inputs: [],
+                outputs: ['data'],
+                params: {}
+            },
+            filter: {
+                name: 'Filter',
+                icon: '🔍',
+                description: 'Filter rows based on conditions',
+                color: '#3498db',
+                inputs: ['data'],
+                outputs: ['filtered'],
+                params: {
+                    column: { type: 'string', label: 'Column', required: true },
+                    operator: { 
+                        type: 'select', 
+                        label: 'Operator', 
+                        options: ['eq', 'ne', 'gt', 'lt', 'gte', 'lte', 'contains', 'startsWith', 'endsWith'],
+                        required: true 
+                    },
+                    value: { type: 'string', label: 'Value', required: true }
+                }
+            },
+            sort: {
+                name: 'Sort',
+                icon: '📊',
+                description: 'Sort data by columns',
+                color: '#9b59b6',
+                inputs: ['data'],
+                outputs: ['sorted'],
+                params: {
+                    column: { type: 'string', label: 'Sort Column', required: true },
+                    direction: { 
+                        type: 'select', 
+                        label: 'Direction', 
+                        options: ['asc', 'desc'],
+                        required: true 
+                    }
+                }
+            },
+            group: {
+                name: 'Group',
+                icon: '📈',
+                description: 'Group data and apply aggregations',
+                color: '#e67e22',
+                inputs: ['data'],
+                outputs: ['grouped'],
+                params: {
+                    by: { type: 'string', label: 'Group By', required: true },
+                    aggregation: { 
+                        type: 'select', 
+                        label: 'Function', 
+                        options: ['sum', 'avg', 'count', 'min', 'max'],
+                        required: true 
+                    },
+                    column: { type: 'string', label: 'Aggregate Column', required: true }
+                }
+            },
+            merge: {
+                name: 'Merge',
+                icon: '🔗',
+                description: 'Join two datasets',
+                color: '#e74c3c',
+                inputs: ['left', 'right'],
+                outputs: ['merged'],
+                params: {
+                    leftKey: { type: 'string', label: 'Left Key', required: true },
+                    rightKey: { type: 'string', label: 'Right Key', required: true },
+                    type: { 
+                        type: 'select', 
+                        label: 'Join Type', 
+                        options: ['inner', 'left', 'right', 'outer'],
+                        required: true 
+                    }
+                }
+            },
+            javascript: {
+                name: 'JavaScript',
+                icon: '💻',
+                description: 'Custom JavaScript transformation',
+                color: '#f39c12',
+                inputs: ['input1'],
+                outputs: ['result'],
+                params: {
+                    code: { 
+                        type: 'textarea', 
+                        label: 'JavaScript Code', 
+                        required: true,
+                        placeholder: 'return input1.rows.map(row => ({ ...row, processed: true }));'
+                    }
+                }
+            }
+        };
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            setupDragAndDrop();
+            setupCanvasEvents();
+            updateStats();
+        });
+        
+        function setupDragAndDrop() {
+            const operatorCards = document.querySelectorAll('.operator-card');
+            const canvas = document.getElementById('workflowCanvas');
+            
+            operatorCards.forEach(card => {
+                card.addEventListener('dragstart', function(e) {
+                    draggedOperator = this.dataset.operator;
+                    this.style.opacity = '0.5';
+                });
+                
+                card.addEventListener('dragend', function(e) {
+                    this.style.opacity = '1';
+                });
+            });
+            
+            canvas.addEventListener('dragover', function(e) {
+                e.preventDefault();
+            });
+            
+            canvas.addEventListener('drop', function(e) {
+                e.preventDefault();
+                if (draggedOperator) {
+                    const rect = canvas.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / zoomLevel;
+                    const y = (e.clientY - rect.top) / zoomLevel;
+                    
+                    createNode(draggedOperator, x, y);
+                    draggedOperator = null;
+                }
+            });
+        }
+        
+        function setupCanvasEvents() {
+            const canvas = document.getElementById('workflowCanvas');
+            
+            canvas.addEventListener('click', function(e) {
+                if (e.target === canvas) {
+                    selectNode(null);
+                }
+            });
+        }
+        
+        function createNode(operatorType, x, y) {
+            const nodeId = `node_${++nodeCounter}`;
+            const metadata = operatorMetadata[operatorType];
+            
+            const node = {
+                id: nodeId,
+                type: operatorType,
+                operator: operatorType,
+                params: {},
+                inputs: metadata.inputs,
+                outputs: metadata.outputs,
+                position: { x, y }
+            };
+            
+            workflow.nodes.push(node);
+            renderNode(node);
+            updateStats();
+            setStatus(`Added ${metadata.name} node`);
+        }
+        
+        function renderNode(node) {
+            const canvas = document.getElementById('workflowCanvas');
+            const metadata = operatorMetadata[node.type];
+            
+            const nodeElement = document.createElement('div');
+            nodeElement.className = 'workflow-node';
+            nodeElement.id = node.id;
+            nodeElement.style.left = node.position.x + 'px';
+            nodeElement.style.top = node.position.y + 'px';
+            
+            nodeElement.innerHTML = `
+                <div class="node-header" style="background: linear-gradient(135deg, ${metadata.color}, ${adjustColor(metadata.color, -20)})">
+                    <div class="node-icon">${metadata.icon}</div>
+                    <div class="node-title">${metadata.name}</div>
+                </div>
+                <div class="node-body">
+                    <div class="node-description">${metadata.description}</div>
+                    <div class="node-ports">
+                        <div class="port-group">
+                            ${metadata.inputs.map(input => `<div class="port input" data-port="${input}"></div>`).join('')}
+                        </div>
+                        <div class="port-group">
+                            ${metadata.outputs.map(output => `<div class="port output" data-port="${output}"></div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Make node draggable and selectable
+            setupNodeInteractions(nodeElement, node);
+            
+            canvas.appendChild(nodeElement);
+        }
+        
+        function setupNodeInteractions(nodeElement, node) {
+            let isDragging = false;
+            let dragStart = { x: 0, y: 0 };
+            
+            nodeElement.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('port')) return;
+                
+                selectNode(node.id);
+                isDragging = false;
+                
+                const rect = nodeElement.getBoundingClientRect();
+                dragStart.x = e.clientX - rect.left;
+                dragStart.y = e.clientY - rect.top;
+                
+                function onMouseMove(e) {
+                    isDragging = true;
+                    const canvasRect = document.getElementById('workflowCanvas').getBoundingClientRect();
+                    node.position.x = (e.clientX - canvasRect.left - dragStart.x) / zoomLevel;
+                    node.position.y = (e.clientY - canvasRect.top - dragStart.y) / zoomLevel;
+                    
+                    nodeElement.style.left = node.position.x + 'px';
+                    nodeElement.style.top = node.position.y + 'px';
+                    
+                    updateConnections();
+                }
+                
+                function onMouseUp() {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                    
+                    if (!isDragging) {
+                        // This was a click, not a drag
+                        showNodeProperties(node.id);
+                    }
+                }
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+        }
+        
+        function selectNode(nodeId) {
+            // Remove selection from all nodes
+            document.querySelectorAll('.workflow-node').forEach(node => {
+                node.classList.remove('selected');
+            });
+            
+            selectedNode = nodeId;
+            
+            if (nodeId) {
+                const nodeElement = document.getElementById(nodeId);
+                if (nodeElement) {
+                    nodeElement.classList.add('selected');
+                }
+                showNodeProperties(nodeId);
+            } else {
+                showNodeProperties(null);
+            }
+        }
+        
+        function showNodeProperties(nodeId) {
+            const propertiesTitle = document.getElementById('propertiesTitle');
+            const propertiesContent = document.getElementById('propertiesContent');
+            
+            if (!nodeId) {
+                propertiesTitle.textContent = 'Select a node to configure';
+                propertiesContent.innerHTML = `
+                    <p style="color: #6c757d; text-align: center; margin-top: 40px;">
+                        Click on a workflow node to view and edit its properties.
+                    </p>
+                `;
+                return;
+            }
+            
+            const node = workflow.nodes.find(n => n.id === nodeId);
+            if (!node) return;
+            
+            const metadata = operatorMetadata[node.type];
+            propertiesTitle.textContent = `Configure ${metadata.name}`;
+            
+            let formHTML = '';
+            for (const [paramName, paramConfig] of Object.entries(metadata.params)) {
+                const currentValue = node.params[paramName] || '';
+                
+                formHTML += `<div class="form-group">`;
+                formHTML += `<label class="form-label" for="${paramName}">${paramConfig.label}</label>`;
+                
+                if (paramConfig.type === 'select') {
+                    formHTML += `<select class="form-control" id="${paramName}" name="${paramName}" onchange="updateNodeParam('${nodeId}', '${paramName}', this.value)">`;
+                    formHTML += `<option value="">Select...</option>`;
+                    paramConfig.options.forEach(option => {
+                        const selected = currentValue === option ? 'selected' : '';
+                        formHTML += `<option value="${option}" ${selected}>${option}</option>`;
+                    });
+                    formHTML += `</select>`;
+                } else if (paramConfig.type === 'textarea') {
+                    formHTML += `<textarea class="form-control" id="${paramName}" name="${paramName}" rows="6" placeholder="${paramConfig.placeholder || ''}" onchange="updateNodeParam('${nodeId}', '${paramName}', this.value)">${currentValue}</textarea>`;
+                } else {
+                    formHTML += `<input type="${paramConfig.type}" class="form-control" id="${paramName}" name="${paramName}" value="${currentValue}" placeholder="${paramConfig.placeholder || ''}" onchange="updateNodeParam('${nodeId}', '${paramName}', this.value)">`;
+                }
+                
+                if (paramConfig.help) {
+                    formHTML += `<div class="form-help">${paramConfig.help}</div>`;
+                }
+                
+                formHTML += `</div>`;
+            }
+            
+            if (Object.keys(metadata.params).length === 0) {
+                formHTML = '<p style="color: #6c757d;">This node has no configurable parameters.</p>';
+            }
+            
+            propertiesContent.innerHTML = formHTML;
+            
+            // Show data preview if available
+            generateDataPreview(nodeId);
+        }
+        
+        function updateNodeParam(nodeId, paramName, value) {
+            const node = workflow.nodes.find(n => n.id === nodeId);
+            if (node) {
+                node.params[paramName] = value;
+                generateDataPreview(nodeId);
+                setStatus(`Updated ${paramName} parameter`);
+            }
+        }
+        
+        function generateDataPreview(nodeId) {
+            const previewDiv = document.getElementById('dataPreview');
+            const previewContent = document.getElementById('previewContent');
+            
+            if (!sampleData) {
+                previewDiv.style.display = 'none';
+                return;
+            }
+            
+            try {
+                // Simulate data processing for preview
+                const result = simulateNodeExecution(nodeId, sampleData);
+                
+                previewContent.textContent = JSON.stringify(result, null, 2);
+                previewDiv.style.display = 'block';
+            } catch (error) {
+                previewContent.textContent = `Error: ${error.message}`;
+                previewDiv.style.display = 'block';
+            }
+        }
+        
+        function simulateNodeExecution(nodeId, inputData) {
+            const node = workflow.nodes.find(n => n.id === nodeId);
+            if (!node) return inputData;
+            
+            // Simple simulation - in reality would use actual SDK
+            switch (node.type) {
+                case 'input':
+                    return inputData;
+                    
+                case 'filter':
+                    if (node.params.column && node.params.operator && node.params.value) {
+                        const filtered = inputData.rows.filter(row => {
+                            const value = row[node.params.column];
+                            const filterValue = node.params.value;
+                            
+                            switch (node.params.operator) {
+                                case 'eq': return value == filterValue;
+                                case 'ne': return value != filterValue;
+                                case 'gt': return value > filterValue;
+                                case 'lt': return value < filterValue;
+                                case 'gte': return value >= filterValue;
+                                case 'lte': return value <= filterValue;
+                                case 'contains': return String(value).includes(filterValue);
+                                default: return true;
+                            }
+                        });
+                        
+                        return { ...inputData, rows: filtered };
+                    }
+                    break;
+                    
+                case 'sort':
+                    if (node.params.column) {
+                        const sorted = [...inputData.rows].sort((a, b) => {
+                            const aVal = a[node.params.column];
+                            const bVal = b[node.params.column];
+                            const direction = node.params.direction === 'desc' ? -1 : 1;
+                            
+                            if (aVal < bVal) return -1 * direction;
+                            if (aVal > bVal) return 1 * direction;
+                            return 0;
+                        });
+                        
+                        return { ...inputData, rows: sorted };
+                    }
+                    break;
+            }
+            
+            return inputData;
+        }
+        
+        function updateConnections() {
+            // Update connection lines when nodes are moved
+            // Implementation would draw SVG lines between connected ports
+        }
+        
+        function updateStats() {
+            document.getElementById('nodeCount').textContent = `${workflow.nodes.length} nodes`;
+            document.getElementById('connectionCount').textContent = `${workflow.edges.length} connections`;
+        }
+        
+        function setStatus(message) {
+            document.getElementById('statusMessage').textContent = message;
+            setTimeout(() => {
+                document.getElementById('statusMessage').textContent = '';
+            }, 3000);
+        }
+        
+        // Zoom controls
+        function zoomIn() {
+            zoomLevel = Math.min(zoomLevel * 1.2, 3);
+            updateZoom();
+        }
+        
+        function zoomOut() {
+            zoomLevel = Math.max(zoomLevel / 1.2, 0.3);
+            updateZoom();
+        }
+        
+        function updateZoom() {
+            const canvas = document.getElementById('workflowCanvas');
+            canvas.style.transform = `scale(${zoomLevel})`;
+            document.getElementById('zoomLevel').textContent = `${Math.round(zoomLevel * 100)}%`;
+        }
+        
+        function fitToScreen() {
+            zoomLevel = 1;
+            updateZoom();
+        }
+        
+        // Sample data management
+        function showSampleData() {
+            document.getElementById('sampleDataModal').style.display = 'flex';
+        }
+        
+        function closeSampleData() {
+            document.getElementById('sampleDataModal').style.display = 'none';
+        }
+        
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            currentSampleTab = tabName;
+        }
+        
+        function useSampleData() {
+            const textarea = document.getElementById(`${currentSampleTab}Data`);
+            try {
+                sampleData = JSON.parse(textarea.value);
+                setStatus(`Loaded ${currentSampleTab} sample data`);
+                closeSampleData();
+                
+                // Update preview if a node is selected
+                if (selectedNode) {
+                    generateDataPreview(selectedNode);
+                }
+            } catch (error) {
+                alert('Invalid JSON data: ' + error.message);
+            }
+        }
+        
+        // Workflow management
+        function saveWorkflow() {
+            const workflowJson = JSON.stringify(workflow, null, 2);
+            const blob = new Blob([workflowJson], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'workflow.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            setStatus('Workflow saved');
+        }
+        
+        function loadWorkflow() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const loadedWorkflow = JSON.parse(e.target.result);
+                            workflow = loadedWorkflow;
+                            
+                            // Clear canvas and re-render
+                            const canvas = document.getElementById('workflowCanvas');
+                            canvas.querySelectorAll('.workflow-node').forEach(node => node.remove());
+                            
+                            workflow.nodes.forEach(node => renderNode(node));
+                            updateStats();
+                            setStatus('Workflow loaded');
+                        } catch (error) {
+                            alert('Error loading workflow: ' + error.message);
+                        }
+                    };
+                    reader.readAsText(file);
+                }
+            };
+            
+            input.click();
+        }
+        
+        function executeWorkflow() {
+            if (workflow.nodes.length === 0) {
+                alert('No nodes in workflow');
+                return;
+            }
+            
+            if (!sampleData) {
+                alert('Please load sample data first');
+                showSampleData();
+                return;
+            }
+            
+            try {
+                // Simulate workflow execution
+                let result = sampleData;
+                
+                // Simple linear execution
+                for (const node of workflow.nodes) {
+                    if (node.type === 'input') continue;
+                    result = simulateNodeExecution(node.id, result);
+                }
+                
+                // Show results
+                const previewDiv = document.getElementById('dataPreview');
+                const previewContent = document.getElementById('previewContent');
+                
+                previewContent.textContent = JSON.stringify(result, null, 2);
+                previewDiv.style.display = 'block';
+                
+                setStatus('Workflow executed successfully');
+            } catch (error) {
+                alert('Execution error: ' + error.message);
+            }
+        }
+        
+        function clearWorkflow() {
+            if (workflow.nodes.length === 0) return;
+            
+            if (confirm('Clear all nodes and connections?')) {
+                workflow = { nodes: [], edges: [] };
+                nodeCounter = 0;
+                selectedNode = null;
+                
+                const canvas = document.getElementById('workflowCanvas');
+                canvas.querySelectorAll('.workflow-node').forEach(node => node.remove());
+                
+                updateStats();
+                showNodeProperties(null);
+                setStatus('Workflow cleared');
+            }
+        }
+        
+        // Utility functions
+        function adjustColor(color, amount) {
+            const usePound = color[0] === '#';
+            const col = usePound ? color.slice(1) : color;
+            const num = parseInt(col, 16);
+            let r = (num >> 16) + amount;
+            let g = (num >> 8 & 0x00FF) + amount;
+            let b = (num & 0x0000FF) + amount;
+            
+            r = r > 255 ? 255 : r < 0 ? 0 : r;
+            g = g > 255 ? 255 : g < 0 ? 0 : g;
+            b = b > 255 ? 255 : b < 0 ? 0 : b;
+            
+            return (usePound ? '#' : '') + (r << 16 | g << 8 | b).toString(16).padStart(6, '0');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: 'Release type'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - prerelease
+      npm_tag:
+        description: 'NPM tag'
+        required: true
+        default: 'latest'
+        type: choice
+        options:
+          - latest
+          - beta
+          - alpha
+          - next
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        fetch-depth: 0
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18.x'
+        cache: 'npm'
+        registry-url: 'https://registry.npmjs.org'
+
+    - name: Configure Git
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run tests
+      run: npm run test:run
+
+    - name: Run linting
+      run: npm run lint
+
+    - name: Build package
+      run: npm run build:prod
+
+    - name: Bump version
+      id: version
+      run: |
+        if [ "${{ github.event.inputs.release_type }}" = "prerelease" ]; then
+          npm version prerelease --preid=beta
+        else
+          npm version ${{ github.event.inputs.release_type }}
+        fi
+        echo "new_version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+
+    - name: Generate changelog
+      id: changelog
+      run: |
+        # This is a simple changelog generation - you might want to use a tool like conventional-changelog
+        echo "CHANGELOG<<EOF" >> $GITHUB_OUTPUT
+        echo "## Changes in v${{ steps.version.outputs.new_version }}" >> $GITHUB_OUTPUT
+        echo "" >> $GITHUB_OUTPUT
+        echo "### What's Changed" >> $GITHUB_OUTPUT
+        git log --pretty=format:"- %s" $(git describe --tags --abbrev=0 HEAD^)..HEAD >> $GITHUB_OUTPUT
+        echo "" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+
+    - name: Push changes
+      run: |
+        git push origin main
+        git push origin v${{ steps.version.outputs.new_version }}
+
+    - name: Publish to NPM
+      run: |
+        if [ "${{ github.event.inputs.npm_tag }}" = "latest" ]; then
+          npm publish
+        else
+          npm publish --tag ${{ github.event.inputs.npm_tag }}
+        fi
+      env:
+        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+    - name: Create GitHub Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: v${{ steps.version.outputs.new_version }}
+        release_name: Release v${{ steps.version.outputs.new_version }}
+        body: |
+          ${{ steps.changelog.outputs.CHANGELOG }}
+          
+          ## Installation
+          
+          ```bash
+          npm install json-data-processor-sdk@${{ steps.version.outputs.new_version }}
+          ```
+          
+          ## NPM Package
+          
+          https://www.npmjs.com/package/json-data-processor-sdk/v/${{ steps.version.outputs.new_version }}
+        draft: false
+        prerelease: ${{ github.event.inputs.release_type == 'prerelease' }}
